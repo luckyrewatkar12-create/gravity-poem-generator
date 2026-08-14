@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravity Poem Generator ✨ — Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Variables ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-top:#0d0d2b; --bg-mid:#1a0a3c; --bg-bot:#0d1b2a;
+      --primary:#b48cff; --primary-glow:#7c3aed;
+      --accent:#f9a8d4;  --accent2:#67e8f9; --gold:#fbbf24;
+      --card-bg:rgba(255,255,255,0.05);
+      --card-border:rgba(180,140,255,0.25);
+      --text:#e2e8f0; --muted:#94a3b8;
+      --radius:1.5rem; --rbtn:3rem;
+      --shadow:0 8px 48px rgba(0,0,0,0.5);
+      --glow:0 0 40px rgba(124,58,237,0.4);
+      --font-d:'Pacifico',cursive; --font-b:'Nunito',sans-serif;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-b);
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bot) 100%);
+      min-height: 100vh; color: var(--text); overflow-x: hidden;
+    }
+
+    /* ── Canvas & Emoji Layer ──────────────────────────── */
+    #pc { position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.6; }
+    #el { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+    .fe {
+      position:absolute; font-size:clamp(1.2rem,3vw,2.2rem);
+      animation:floatUp linear forwards; user-select:none; will-change:transform,opacity;
+    }
+    @keyframes floatUp {
+      0%  { transform:translateY(0) rotate(0deg) scale(1); opacity:1; }
+      50% { transform:translateY(-45vh) rotate(180deg) scale(1.15); opacity:.85; }
+      100%{ transform:translateY(-100vh) rotate(360deg) scale(.6); opacity:0; }
+    }
+
+    /* ── Layout ────────────────────────────────────────── */
+    .wrap {
+      position:relative; z-index:10;
+      display:flex; flex-direction:column; align-items:center; gap:2rem;
+      padding:3rem 1rem 4rem; max-width:720px; margin:0 auto;
+    }
+
+    /* ── Header ────────────────────────────────────────── */
+    .hdr { text-align:center; animation:fadeDown .8s cubic-bezier(.34,1.56,.64,1) both; }
+    .orbit {
+      font-size:3.5rem; display:inline-block;
+      animation:orbit 6s linear infinite;
+      filter:drop-shadow(0 0 12px var(--primary));
+    }
+    @keyframes orbit {
+      0%  { transform:rotate(0deg) translateX(8px) rotate(0deg); }
+      100%{ transform:rotate(360deg) translateX(8px) rotate(-360deg); }
+    }
+    h1 {
+      font-family:var(--font-d);
+      font-size:clamp(2rem,6vw,3.2rem);
+      background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 50%,var(--accent2) 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      filter:drop-shadow(0 0 20px rgba(180,140,255,.5));
+      margin-top:.5rem; line-height:1.1;
+    }
+    .sub { font-size:1.05rem; color:var(--muted); margin-top:.5rem; }
+
+    /* ── Card ──────────────────────────────────────────── */
+    .card {
+      width:100%;
+      background:var(--card-bg); border:1px solid var(--card-border);
+      border-radius:var(--radius); padding:2rem 2.5rem;
+      box-shadow:var(--shadow),var(--glow);
+      backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+      animation:fadeUp .9s cubic-bezier(.34,1.56,.64,1) .1s both;
+    }
+
+    /* ── Input ─────────────────────────────────────────── */
+    .lbl { display:block; font-size:1.05rem; font-weight:700; color:var(--primary); margin-bottom:.75rem; }
+    .irow { display:flex; gap:.75rem; align-items:stretch; }
+    .inp {
+      flex:1; padding:.85rem 1.25rem; border-radius:var(--rbtn);
+      border:2px solid var(--card-border); background:rgba(255,255,255,.07);
+      color:var(--text); font-family:var(--font-b); font-size:1rem; font-weight:600; outline:none;
+      transition:border-color .15s, box-shadow .15s;
+    }
+    .inp::placeholder { color:var(--muted); font-weight:400; }
+    .inp:focus { border-color:var(--primary); box-shadow:0 0 0 4px rgba(180,140,255,.2); }
+    .hint { font-size:.8rem; color:var(--muted); margin-top:.5rem; margin-left:.5rem; }
+
+    /* ── Buttons ───────────────────────────────────────── */
+    .btn {
+      display:inline-flex; align-items:center; gap:.45rem;
+      padding:.85rem 1.5rem; border-radius:var(--rbtn); border:none;
+      font-family:var(--font-b); font-size:.95rem; font-weight:800; cursor:pointer;
+      transition:transform .15s, box-shadow .15s, background .15s; white-space:nowrap;
+    }
+    .btn:active { transform:scale(.96); }
+    .btn:focus-visible { outline:3px solid var(--accent2); outline-offset:3px; }
+    .bi { font-size:1.1em; line-height:1; }
+
+    .launch {
+      background:linear-gradient(135deg,var(--primary-glow),var(--primary));
+      color:#fff; box-shadow:0 4px 20px rgba(124,58,237,.5);
+    }
+    .launch:hover { transform:translateY(-2px) scale(1.04); box-shadow:0 8px 30px rgba(124,58,237,.7); }
+    .launch:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:none; }
+
+    .spin-btn {
+      background:linear-gradient(135deg,#f59e0b,#f97316);
+      color:#fff; box-shadow:0 4px 20px rgba(249,115,22,.4);
+    }
+    .spin-btn:hover { transform:translateY(-2px) rotate(-4deg) scale(1.05); }
+
+    .copy-btn { background:rgba(255,255,255,.1); color:var(--text); border:1px solid var(--card-border); }
+    .copy-btn:hover { background:rgba(255,255,255,.18); transform:translateY(-1px); }
+    .copy-btn.copied { background:rgba(34,197,94,.2); border-color:#22c55e; color:#86efac; }
+
+    .share-btn {
+      background:linear-gradient(135deg,#06b6d4,#3b82f6);
+      color:#fff; box-shadow:0 4px 16px rgba(59,130,246,.35);
+    }
+    .share-btn:hover { transform:translateY(-2px); }
+
+    /* ── Loading ───────────────────────────────────────── */
+    .loading {
+      display:flex; flex-direction:column; align-items:center; gap:1rem;
+      padding:2rem 0 1rem;
+    }
+    .rocket { font-size:3rem; animation:rf 1.2s ease-in-out infinite alternate; filter:drop-shadow(0 0 16px var(--gold)); }
+    @keyframes rf { from{transform:translateY(0) rotate(-15deg);} to{transform:translateY(-20px) rotate(10deg);} }
+    .ltxt { font-size:1.1rem; font-weight:700; color:var(--primary); letter-spacing:.04em; }
+    .dots::after { content:''; animation:dc 1.5s steps(4,end) infinite; }
+    @keyframes dc { 0%{content:'';} 25%{content:'.';} 50%{content:'..';} 75%{content:'...';} }
+
+    /* ── Poem ──────────────────────────────────────────── */
+    .poem-sec { margin-top:1.75rem; animation:fadeUp .7s cubic-bezier(.34,1.56,.64,1) both; }
+    .poem-card {
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(180,140,255,.3); border-radius:1.25rem;
+      padding:1.75rem 2rem; position:relative; overflow:hidden;
+    }
+    .poem-card::before {
+      content:''; position:absolute; inset:-2px; border-radius:1.35rem;
+      background:linear-gradient(135deg,var(--primary-glow),transparent 60%);
+      z-index:-1; opacity:.3; animation:bp 3s ease-in-out infinite alternate;
+    }
+    @keyframes bp { from{opacity:.15;} to{opacity:.45;} }
+    .tag {
+      display:inline-block;
+      background:linear-gradient(135deg,var(--primary-glow),var(--primary));
+      color:#fff; font-size:.75rem; font-weight:800; text-transform:uppercase;
+      letter-spacing:.12em; padding:.3rem .9rem; border-radius:3rem; margin-bottom:1.1rem;
+    }
+    .lines { display:flex; flex-direction:column; gap:.6rem; }
+    .line {
+      font-size:clamp(1rem,2.5vw,1.2rem); font-weight:600; line-height:1.55;
+      color:var(--text); opacity:0; transform:translateY(18px);
+      animation:lr .5s cubic-bezier(.34,1.56,.64,1) forwards;
+    }
+    .line:nth-child(1){animation-delay:.05s}
+    .line:nth-child(2){animation-delay:.20s}
+    .line:nth-child(3){animation-delay:.35s}
+    .line:nth-child(4){animation-delay:.50s}
+    @keyframes lr { to{opacity:1; transform:translateY(0);} }
+    .actions { display:flex; gap:.75rem; margin-top:1.5rem; flex-wrap:wrap; justify-content:center; }
+
+    /* ── Error ─────────────────────────────────────────── */
+    .err { display:flex; flex-direction:column; align-items:center; gap:.75rem; padding:2rem 0 .5rem; text-align:center; }
+    .ei { font-size:2.5rem; }
+    .em { color:#fca5a5; font-weight:600; }
+
+    /* ── History ───────────────────────────────────────── */
+    .hist { width:100%; animation:fadeUp .8s cubic-bezier(.34,1.56,.64,1) .2s both; }
+    .htitle {
+      font-family:var(--font-d); font-size:1.4rem; color:var(--accent);
+      margin-bottom:1rem; text-align:center;
+      filter:drop-shadow(0 0 10px rgba(249,168,212,.4));
+    }
+    .hgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1rem; }
+    .hcard {
+      background:var(--card-bg); border:1px solid var(--card-border);
+      border-radius:1rem; padding:1.1rem 1.3rem; backdrop-filter:blur(10px);
+      cursor:pointer; transition:transform .3s, box-shadow .3s;
+    }
+    .hcard:hover { transform:translateY(-4px) rotate(.5deg); box-shadow:0 12px 32px rgba(0,0,0,.4),0 0 20px rgba(180,140,255,.25); }
+    .htag { font-size:.7rem; font-weight:800; text-transform:uppercase; letter-spacing:.1em; color:var(--primary); margin-bottom:.5rem; }
+    .hprev { font-size:.85rem; color:var(--muted); line-height:1.6; }
+
+    /* ── Footer ────────────────────────────────────────── */
+    footer { text-align:center; font-size:.8rem; color:var(--muted); padding-top:1rem; }
+    footer strong { color:var(--primary); }
+
+    /* ── Demo badge ────────────────────────────────────── */
+    .demo-badge {
+      position:fixed; top:12px; right:12px; z-index:999;
+      background:linear-gradient(135deg,#f59e0b,#ef4444);
+      color:#fff; font-family:var(--font-b); font-size:.72rem; font-weight:800;
+      padding:.35rem .9rem; border-radius:3rem;
+      box-shadow:0 4px 16px rgba(239,68,68,.4);
+      letter-spacing:.05em; text-transform:uppercase;
+    }
+
+    /* ── Keyframes ─────────────────────────────────────── */
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-24px);} to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(28px);}  to{opacity:1;transform:translateY(0);} }
+    @keyframes shake {
+      0%,100%{transform:translateX(0);} 20%{transform:translateX(-8px);}
+      40%{transform:translateX(8px);} 60%{transform:translateX(-5px);} 80%{transform:translateX(5px);}
+    }
+    .shake { animation:shake .4s ease; border-color:#f87171 !important; }
+    .spin-icon-anim { animation:spinI .6s linear; }
+    @keyframes spinI { to{transform:rotate(360deg);} }
+
+    /* ── Responsive ────────────────────────────────────── */
+    @media(max-width:540px){
+      .card{padding:1.5rem 1.25rem;}
+      .irow{flex-direction:column;}
+      .launch{width:100%;justify-content:center;}
+      .actions{gap:.5rem;}
+      .btn{padding:.75rem 1.1rem; font-size:.88rem;}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="demo-badge">🎭 Demo Mode</div>
+
+<canvas id="pc"></canvas>
+<div id="el" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="hdr">
+    <div class="orbit" aria-hidden="true">🌀</div>
+    <h1>Gravity Poem Generator</h1>
+    <p class="sub">Drop a word. Defy gravity. Get a poem.</p>
+  </header>
+
+  <main class="card" id="main-card">
+    <section aria-label="Poem topic input">
+      <label for="ti" class="lbl">What's floating in your mind?</label>
+      <div class="irow">
+        <input id="ti" type="text" class="inp"
+          placeholder='try "sunset", "dog", "happiness"…'
+          maxlength="60" autocomplete="off" />
+        <button id="gb" class="btn launch" aria-label="Generate poem">
+          <span class="bi">✨</span><span id="gbt">Launch</span>
+        </button>
+      </div>
+      <p class="hint">Up to 60 characters. Be weird — it helps.</p>
+    </section>
+
+    <div id="ls" class="loading" hidden aria-live="polite">
+      <div class="rocket" aria-hidden="true">🚀</div>
+      <p class="ltxt">Escaping gravity<span class="dots"></span></p>
+    </div>
+
+    <section id="ps" class="poem-sec" hidden aria-live="polite" aria-label="Generated poem">
+      <div class="poem-card">
+        <div class="tag" id="ptag"></div>
+        <div class="lines" id="pl"></div>
+      </div>
+      <div class="actions">
+        <button id="sb" class="btn spin-btn"><span class="bi" id="sbi">🔄</span><span>Spin Again</span></button>
+        <button id="cb" class="btn copy-btn"><span class="bi">📋</span><span id="cbt">Copy</span></button>
+        <button id="shb" class="btn share-btn"><span class="bi">🌐</span><span id="sht">Share</span></button>
+      </div>
+    </section>
+
+    <div id="es" class="err" hidden role="alert">
+      <span class="ei" aria-hidden="true">💥</span>
+      <p class="em" id="em">Something went sideways.</p>
+      <button id="rb" class="btn" style="background:rgba(255,255,255,.1);color:var(--text);border:1px solid var(--card-border)">Try again</button>
+    </div>
+  </main>
+
+  <section class="hist" id="hs" hidden aria-label="Recent poems">
+    <h2 class="htitle">Recent Flights 🛸</h2>
+    <div class="hgrid" id="hg"></div>
+  </section>
+
+  <footer>
+    <p>Powered by <strong>Amazon Bedrock Nova</strong> &amp; AWS Lambda &nbsp;|&nbsp; Built with ☁️ &amp; ✨</p>
+  </footer>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   DEMO MODE — uses a local mock poem engine instead of API
+   ══════════════════════════════════════════════════════════ */
+
+// ── Mock poem bank (mimics Bedrock Nova output) ──────────
+const POEM_BANK = {
+  sunset: [
+    ["The sky bleeds tangerine and rose,","A painter spilled her dreams on clouds,","The sun bows out on gilded toes,","And dusk exhales in lavender shrouds."],
+    ["Golden hour smears its fingers wide,","The horizon swallows one more day,","A flamingo sighs and steps aside,","As indigo steals the light away."],
+  ],
+  dog: [
+    ["A furry philosopher chews the couch,","Declares all socks a personal foe,","He naps in patches, grouchy grouch,","But wags his tail wherever you go."],
+    ["Ears like satellites, nose like truth,","He solved the mystery of the ball,","Chasing his tail since days of youth,","The goofiest genius of them all."],
+  ],
+  happiness: [
+    ["It hides in tea and Tuesday naps,","It shows up uninvited, bright,","It fills the strange and golden gaps,","And turns the ordinary light."],
+    ["A rogue balloon that won't stay still,","It floats between the ordinary hours,","It crashes in against your will,","And smells a little like wildflowers."],
+  ],
+  ocean: [
+    ["The sea is writing on the sand,","Erasing every word it wrote,","The waves can't quite understand,","Why mermaids never learned to float."],
+    ["Salt and secret, deep and blue,","The ocean keeps its grammar loose,","It swallowed three old shoes and two,","Peculiar and excellent spruce."],
+  ],
+  rain: [
+    ["Rain rehearses on the roof at night,","A drummer practicing in time,","Each drop a tiny satellite,","Composing an aquatic rhyme."],
+    ["The puddles are small inverted skies,","Where clouds look up and wonder why,","The upside-down world never lies,","And umbrellas are just indoor sky."],
+  ],
+  moon: [
+    ["The moon has misplaced half herself,","She does this monthly, seems content,","She stores the rest upon a shelf,","Between the tide and someone's tent."],
+    ["Enormous nightlight, cold and pale,","She pulls the oceans like a kite,","The moon once told a very long tale,","But nobody stayed up all night."],
+  ],
+  love: [
+    ["It walks in wearing someone's shoes,","It spills its coffee on your heart,","It never reads the how-to's,","But renovates you room by room from the start."],
+    ["Love is mostly just showing up,","With slightly wilted grocery flowers,","Sharing the last sip from the cup,","And staying through the unspectacular hours."],
+  ],
+  star: [
+    ["A star is just a very slow explosion,","Having the time of its enormous life,","It simmers with atomic devotion,","And cuts through dark like a luminous knife."],
+    ["Stars are punctuation for the night,","A billion commas in the cosmic phrase,","Each one a slow and ancient light,","Still finishing its prehistoric gaze."],
+  ],
+  cat: [
+    ["A cat regards the world as staff,","The gravity beneath her throne,","She grants a slow bureaucratic laugh,","And teleports when left alone."],
+    ["She sits inside the cardboard box,","Disdaining everything she owns,","She judges clocks, she judging socks,","She rules this house of skin and bones."],
+  ],
+  forest: [
+    ["The trees are whispering their files,","A parliament of rustling bark,","The forest keeps its longest miles,","Folded quietly in the dark."],
+    ["A mushroom held a cabinet meeting,","The ferns passed motions left and right,","Each root gave root a gentle greeting,","And something glowed all through the night."],
+  ],
+};
+
+// Generic fallback poems for any topic
+const GENERIC_TEMPLATES = [
+  (t) => [`A ${t} fell into the sky,`,"And asked the clouds what they were for,","The clouds said 'mostly we get by',",`And ${t} came back for more.`],
+  (t) => [`Strange and small, the ${t} arrived,`,"It brought its own gravity along,","It somehow wandered, somehow thrived,",`And hummed a rather weightless song.`],
+  (t) => [`On Tuesday the ${t} turned blue,`,"It claimed it wasn't sure of Thursday,","The universe said 'welcome, you',",`And handed it a complimentary Monday.`],
+  (t) => [`The ${t} consulted with the moon,`,"Who said: you float, therefore you are,","They agreed to meet again at noon,",`Just past the third-from-leftmost star.`],
+  (t) => [`Nobody warned the ${t} about joy,`,"How it shows up wearing Tuesday shoes,","How wonder is not just a toy,",`But something large that nothing can refuse.`],
+];
+
+function getMockPoem(topic) {
+  const lower = topic.toLowerCase().trim();
+  // Check exact / partial match in bank
+  for (const [key, variants] of Object.entries(POEM_BANK)) {
+    if (lower.includes(key)) {
+      return variants[Math.floor(Math.random() * variants.length)];
+    }
+  }
+  // Fallback: use a generic template
+  const fn = GENERIC_TEMPLATES[Math.floor(Math.random() * GENERIC_TEMPLATES.length)];
+  return fn(topic);
+}
+
+/* ── DOM refs ─────────────────────────────────────────── */
+const ti  = document.getElementById('ti');
+const gb  = document.getElementById('gb');
+const ls  = document.getElementById('ls');
+const ps  = document.getElementById('ps');
+const ptag = document.getElementById('ptag');
+const pl  = document.getElementById('pl');
+const sb  = document.getElementById('sb');
+const sbi = document.getElementById('sbi');
+const cb  = document.getElementById('cb');
+const cbt = document.getElementById('cbt');
+const shb = document.getElementById('shb');
+const sht = document.getElementById('sht');
+const es  = document.getElementById('es');
+const em  = document.getElementById('em');
+const rb  = document.getElementById('rb');
+const hs  = document.getElementById('hs');
+const hg  = document.getElementById('hg');
+const cvs = document.getElementById('pc');
+const el  = document.getElementById('el');
+const ctx = cvs.getContext('2d');
+
+/* ── State ──────────────────────────────────────────────*/
+let currentTopic = '';
+let history = JSON.parse(localStorage.getItem('gpgHistory') || '[]');
+let lastPoem = [];
+
+/* ── Particle System ────────────────────────────────── */
+let particles = [];
+function resize() { cvs.width = innerWidth; cvs.height = innerHeight; }
+
+class P {
+  constructor(init=false) { this.reset(init); }
+  reset(init=false) {
+    this.x = Math.random()*cvs.width;
+    this.y = init ? Math.random()*cvs.height : cvs.height+10;
+    this.r = Math.random()*2+0.5;
+    this.s = Math.random()*0.6+0.2;
+    this.dx= (Math.random()-.5)*.4;
+    this.a = Math.random()*.6+.2;
+    this.h = Math.floor(Math.random()*60)+250;
+  }
+  update() {
+    this.y-=this.s; this.x+=this.dx; this.a-=.0008;
+    if(this.y<-10||this.a<=0) this.reset();
+  }
+  draw() {
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=`hsla(${this.h},90%,75%,${this.a})`; ctx.fill();
+  }
+}
+
+function tick() {
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  particles.forEach(p=>{p.update();p.draw();});
+  requestAnimationFrame(tick);
+}
+
+/* ── Emoji pools ─────────────────────────────────────── */
+const POOL = {
+  sunset:['🌅','🌄','☀️','🌇','🔆'],
+  dog:['🐶','🐾','🦴','🐕','❤️'],
+  cat:['🐱','🐾','😸','🌙','✨'],
+  happiness:['😊','🎉','🌈','💛','✨'],
+  ocean:['🌊','🐚','⛵','🐠','💙'],
+  rain:['🌧️','☔','💧','🌂','🌈'],
+  star:['⭐','🌟','💫','🔭','🌌'],
+  moon:['🌙','🌕','✨','🦉','💜'],
+  love:['❤️','💕','🌹','💌','✨'],
+  forest:['🌲','🍃','🦊','🌿','🍄'],
+};
+const DEFAULT_POOL=['✨','🌟','💫','🌙','⭐','🪐','🚀','🌈','🦋','🌸','🍃','🎈','🌊','🔮','💜'];
+
+function getPool(topic) {
+  const l = topic.toLowerCase();
+  for(const[k,v] of Object.entries(POOL)) if(l.includes(k)) return v;
+  return DEFAULT_POOL;
+}
+
+function burst(topic, n=18) {
+  const pool = getPool(topic);
+  for(let i=0;i<n;i++) {
+    setTimeout(()=>{
+      const e=document.createElement('span');
+      e.className='fe';
+      e.textContent=pool[Math.floor(Math.random()*pool.length)];
+      e.style.left=`${Math.random()*95}vw`;
+      e.style.bottom=`${Math.random()*15}vh`;
+      const dur=(Math.random()*4+3).toFixed(2);
+      e.style.animationDuration=`${dur}s`;
+      e.style.fontSize=`${Math.random()*1.4+1}rem`;
+      el.appendChild(e);
+      setTimeout(()=>e.remove(), parseFloat(dur)*1000+100);
+    }, i*90);
+  }
+}
+
+/* ── UI helpers ──────────────────────────────────────── */
+const show = e => e.hidden=false;
+const hide = e => e.hidden=true;
+
+function setLoading(on) {
+  if(on){ show(ls); hide(ps); hide(es); gb.disabled=true; sb.disabled=true; }
+  else  { hide(ls); gb.disabled=false; sb.disabled=false; }
+}
+
+function showErr(msg) {
+  hide(ls); hide(ps); show(es);
+  em.textContent = msg||'Something went sideways. Give it another spin.';
+  gb.disabled=false; sb.disabled=false;
+}
+
+function renderPoem(topic, lines) {
+  pl.innerHTML='';
+  ptag.textContent=`✨ ${topic}`;
+  lines.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='line'; d.textContent=l;
+    pl.appendChild(d);
+  });
+  hide(ls); hide(es); show(ps);
+  burst(topic);
+  sbi.classList.add('spin-icon-anim');
+  setTimeout(()=>sbi.classList.remove('spin-icon-anim'),700);
+}
+
+/* ── Mock API call (simulates network delay) ─────────── */
+async function generatePoem(topic) {
+  if(!topic.trim()) {
+    ti.classList.add('shake');
+    setTimeout(()=>ti.classList.remove('shake'),500);
+    ti.focus(); return;
+  }
+  currentTopic = topic.trim();
+  setLoading(true);
+
+  // Simulate 1–2s "API" latency
+  const delay = 1000 + Math.random()*800;
+  await new Promise(r=>setTimeout(r,delay));
+
+  const lines = getMockPoem(currentTopic);
+  lastPoem = lines;
+  setLoading(false);
+  renderPoem(currentTopic, lines);
+  saveHistory(currentTopic, lines);
+}
+
+/* ── History ─────────────────────────────────────────── */
+function saveHistory(topic, lines) {
+  history.unshift({topic,lines,ts:Date.now()});
+  if(history.length>6) history=history.slice(0,6);
+  localStorage.setItem('gpgHistory',JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  if(!history.length){ hide(hs); return; }
+  show(hs); hg.innerHTML='';
+  history.forEach(e=>{
+    const c=document.createElement('div');
+    c.className='hcard';
+    c.setAttribute('role','button'); c.setAttribute('tabindex','0');
+    c.innerHTML=`<div class="htag">✨ ${e.topic}</div><div class="hprev">${e.lines.slice(0,2).join('<br>')}…</div>`;
+    const reload=()=>{ti.value=e.topic; renderPoem(e.topic,e.lines); scrollTo({top:0,behavior:'smooth'});};
+    c.addEventListener('click',reload);
+    c.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' ')reload();});
+    hg.appendChild(c);
+  });
+}
+
+/* ── Copy ────────────────────────────────────────────── */
+async function copyPoem() {
+  const lines=Array.from(pl.querySelectorAll('.line')).map(l=>l.textContent);
+  const text=`✨ ${currentTopic}\n\n${lines.join('\n')}\n\n— Gravity Poem Generator`;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  cb.classList.add('copied'); cbt.textContent='Copied!';
+  setTimeout(()=>{ cb.classList.remove('copied'); cbt.textContent='Copy'; },2000);
+}
+
+/* ── Share ───────────────────────────────────────────── */
+async function sharePoem() {
+  const lines=Array.from(pl.querySelectorAll('.line')).map(l=>l.textContent);
+  const text=`✨ ${currentTopic}\n\n${lines.join('\n')}\n\n— Gravity Poem Generator`;
+  if(navigator.share) {
+    try { await navigator.share({title:`A poem about: ${currentTopic}`,text,url:location.href}); } catch{}
+  } else {
+    await copyPoem(); sht.textContent='Copied!'; setTimeout(()=>sht.textContent='Share',2000);
+  }
+}
+
+/* ── Events ──────────────────────────────────────────── */
+gb.addEventListener('click',()=>generatePoem(ti.value));
+ti.addEventListener('keydown',e=>{ if(e.key==='Enter') generatePoem(ti.value); });
+sb.addEventListener('click',()=>generatePoem(currentTopic||ti.value));
+cb.addEventListener('click',copyPoem);
+shb.addEventListener('click',sharePoem);
+rb.addEventListener('click',()=>{ hide(es); generatePoem(currentTopic||ti.value); });
+window.addEventListener('resize',resize);
+
+/* ── Init ────────────────────────────────────────────── */
+resize();
+particles=Array.from({length:120},()=>new P(true));
+tick();
+renderHistory();
+ti.focus();
+</script>
+</body>
+</html>

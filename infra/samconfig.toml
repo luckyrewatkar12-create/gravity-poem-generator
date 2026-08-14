@@ -1,0 +1,24 @@
+# SAM CLI configuration file
+# Run `sam deploy` from the infra/ directory and it picks up these defaults.
+
+version = 0.1
+
+[default]
+[default.global.parameters]
+stack_name = "gravity-poem-generator"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+capabilities        = "CAPABILITY_IAM"
+confirm_changeset   = true
+resolve_s3          = true
+region              = "us-east-1"
+parameter_overrides = "Stage=prod BedrockRegion=us-east-1 EnableDynamoDB=true CorsOrigin=*"
+# ↑ After deploying CloudFront, replace CorsOrigin=* with your CloudFront URL
+# e.g. CorsOrigin=https://d1234abcd.cloudfront.net
+
+[default.sync.parameters]
+watch = true

@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Gravity Poem Generator
+  Backend: Lambda + API Gateway + Bedrock Nova
+  Optional: DynamoDB for poem history
+
+# ── Parameters ──────────────────────────────────────────
+Parameters:
+  Stage:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, prod]
+    Description: Deployment stage
+
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+    Description: AWS region where Bedrock Nova is available
+
+  ModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: Amazon Bedrock model ID
+
+  EnableDynamoDB:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Create DynamoDB table for poem history
+
+  CorsOrigin:
+    Type: String
+    Default: '*'
+    Description: Allowed CORS origin (set to your CloudFront URL in production)
+
+# ── Conditions ───────────────────────────────────────────
+Conditions:
+  CreateDynamoDB: !Equals [!Ref EnableDynamoDB, 'true']
+
+# ── Globals ──────────────────────────────────────────────
+Globals:
+  Function:
+    Runtime:      python3.12
+    Timeout:      30
+    MemorySize:   256
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        BEDROCK_REGION: !Ref BedrockRegion
+        MODEL_ID:       !Ref ModelId
+        CORS_ORIGIN:    !Ref CorsOrigin
+        DYNAMO_TABLE:   !If [CreateDynamoDB, !Ref PoemTable, '']
+
+# ── Resources ────────────────────────────────────────────
+Resources:
+
+  # ── API Gateway ───────────────────────────────────────
+  PoemApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub gravity-poem-api-${Stage}
+      StageName: !Ref Stage
+      Cors:
+        AllowMethods: "'POST, OPTIONS'"
+        AllowHeaders: "'Content-Type'"
+        AllowOrigin:  !Sub "'${CorsOrigin}'"
+      Auth:
+        DefaultAuthorizer: NONE
+      DefinitionBody:
+        openapi: '3.0'
+        info:
+          title: Gravity Poem Generator API
+          version: '1.0'
+        paths:
+          /poem:
+            post:
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub >-
+                  arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoemFunction.Arn}/invocations
+              responses: {}
+            options:
+              x-amazon-apigateway-integration:
+                type: aws_proxy
+                httpMethod: POST
+                uri: !Sub >-
+                  arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${PoemFunction.Arn}/invocations
+              responses: {}
+
+  # ── Lambda Function ───────────────────────────────────
+  PoemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub gravity-poem-generator-${Stage}
+      Handler:      lambda_function.handler
+      CodeUri:      ../backend/
+      Description:  Generates poems using Amazon Bedrock Nova
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            # Bedrock invoke permission
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource:
+                - !Sub arn:aws:bedrock:${BedrockRegion}::foundation-model/${ModelId}
+                - !Sub arn:aws:bedrock:${BedrockRegion}:${AWS::AccountId}:inference-profile/*
+            # DynamoDB permission (conditional)
+            - !If
+              - CreateDynamoDB
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                Resource: !GetAtt PoemTable.Arn
+              - !Ref AWS::NoValue
+      Events:
+        PostPoem:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PoemApi
+            Path:      /poem
+            Method:    POST
+        OptionsPoem:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PoemApi
+            Path:      /poem
+            Method:    OPTIONS
+
+  # ── DynamoDB Table (optional) ─────────────────────────
+  PoemTable:
+    Type: AWS::DynamoDB::Table
+    Condition: CreateDynamoDB
+    DeletionPolicy: Retain
+    Properties:
+      TableName:    !Sub gravity-poems-${Stage}
+      BillingMode:  PAY_PER_REQUEST      # free-tier friendly, on-demand
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: createdAt-index
+          KeySchema:
+            - AttributeName: createdAt
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: GravityPoemGenerator
+
+  # ── CloudWatch Log Group ──────────────────────────────
+  PoemFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/gravity-poem-generator-${Stage}
+      RetentionInDays: 14
+
+# ── Outputs ──────────────────────────────────────────────
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway endpoint URL — paste into frontend/app.js
+    Value: !Sub https://${PoemApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/poem
+    Export:
+      Name: !Sub GravityPoemApiEndpoint-${Stage}
+
+  LambdaFunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt PoemFunction.Arn
+
+  DynamoTableName:
+    Condition: CreateDynamoDB
+    Description: DynamoDB table name
+    Value: !Ref PoemTable

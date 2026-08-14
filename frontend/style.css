@@ -1,0 +1,499 @@
+/* ============================================================
+   Gravity Poem Generator — Stylesheet
+   ============================================================ */
+
+/* ---------- CSS Custom Properties ---------- */
+:root {
+  --clr-bg-top:      #0d0d2b;
+  --clr-bg-mid:      #1a0a3c;
+  --clr-bg-bot:      #0d1b2a;
+
+  --clr-primary:     #b48cff;
+  --clr-primary-glow:#7c3aed;
+  --clr-accent:      #f9a8d4;
+  --clr-accent2:     #67e8f9;
+  --clr-gold:        #fbbf24;
+
+  --clr-card-bg:     rgba(255, 255, 255, 0.05);
+  --clr-card-border: rgba(180, 140, 255, 0.25);
+  --clr-text:        #e2e8f0;
+  --clr-text-muted:  #94a3b8;
+
+  --radius-card:     1.5rem;
+  --radius-btn:      3rem;
+  --shadow-glow:     0 0 40px rgba(124, 58, 237, 0.4);
+  --shadow-card:     0 8px 48px rgba(0, 0, 0, 0.5);
+
+  --font-display:    'Pacifico', cursive;
+  --font-body:       'Nunito', sans-serif;
+
+  --transition-fast: 0.15s ease;
+  --transition-med:  0.3s ease;
+  --transition-slow: 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: linear-gradient(160deg, var(--clr-bg-top) 0%, var(--clr-bg-mid) 50%, var(--clr-bg-bot) 100%);
+  min-height: 100vh;
+  color: var(--clr-text);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ---------- Particle Canvas ---------- */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.6;
+}
+
+/* ---------- Emoji Layer ---------- */
+#emoji-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.floating-emoji {
+  position: absolute;
+  font-size: clamp(1.2rem, 3vw, 2.2rem);
+  animation: floatUp linear forwards;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+@keyframes floatUp {
+  0%   { transform: translateY(0)   rotate(0deg)   scale(1);   opacity: 1; }
+  50%  { transform: translateY(-45vh) rotate(180deg) scale(1.15); opacity: 0.85; }
+  100% { transform: translateY(-100vh) rotate(360deg) scale(0.6); opacity: 0; }
+}
+
+/* ---------- App Wrapper ---------- */
+.app-wrapper {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2rem;
+  padding: 3rem 1rem 4rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  text-align: center;
+  animation: fadeDown 0.8s var(--transition-slow) both;
+}
+
+.logo-orbit {
+  font-size: 3.5rem;
+  display: inline-block;
+  animation: orbit 6s linear infinite;
+  filter: drop-shadow(0 0 12px var(--clr-primary));
+}
+
+@keyframes orbit {
+  0%   { transform: rotate(0deg) translateX(8px) rotate(0deg); }
+  100% { transform: rotate(360deg) translateX(8px) rotate(-360deg); }
+}
+
+.site-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  background: linear-gradient(135deg, var(--clr-primary) 0%, var(--clr-accent) 50%, var(--clr-accent2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(180, 140, 255, 0.5));
+  margin-top: 0.5rem;
+  line-height: 1.1;
+}
+
+.site-subtitle {
+  font-size: 1.05rem;
+  color: var(--clr-text-muted);
+  margin-top: 0.5rem;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Main Card ---------- */
+.card {
+  width: 100%;
+  background: var(--clr-card-bg);
+  border: 1px solid var(--clr-card-border);
+  border-radius: var(--radius-card);
+  padding: 2rem 2.5rem;
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: fadeUp 0.9s var(--transition-slow) 0.1s both;
+}
+
+/* ---------- Input Section ---------- */
+.input-label {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--clr-primary);
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.01em;
+}
+
+.input-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.topic-input {
+  flex: 1;
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--clr-card-border);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--clr-text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.topic-input::placeholder { color: var(--clr-text-muted); font-weight: 400; }
+
+.topic-input:focus {
+  border-color: var(--clr-primary);
+  box-shadow: 0 0 0 4px rgba(180, 140, 255, 0.2);
+}
+
+.input-hint {
+  font-size: 0.8rem;
+  color: var(--clr-text-muted);
+  margin-top: 0.5rem;
+  margin-left: 0.5rem;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: var(--radius-btn);
+  border: none;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn:active { transform: scale(0.96); }
+.btn:focus-visible { outline: 3px solid var(--clr-accent2); outline-offset: 3px; }
+
+.btn-icon { font-size: 1.1em; line-height: 1; }
+
+/* Primary — Launch */
+.btn-primary {
+  background: linear-gradient(135deg, var(--clr-primary-glow), var(--clr-primary));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
+}
+.btn-primary:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 8px 30px rgba(124, 58, 237, 0.7);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Spin Again */
+.btn-spin {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(249, 115, 22, 0.4);
+}
+.btn-spin:hover {
+  transform: translateY(-2px) rotate(-4deg) scale(1.05);
+  box-shadow: 0 8px 28px rgba(249, 115, 22, 0.6);
+}
+
+/* Copy */
+.btn-copy {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--clr-text);
+  border: 1px solid var(--clr-card-border);
+}
+.btn-copy:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
+
+/* Share */
+.btn-share {
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+}
+.btn-share:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59, 130, 246, 0.55); }
+
+/* Retry */
+.btn-retry {
+  background: rgba(255,255,255,0.1);
+  color: var(--clr-text);
+  border: 1px solid var(--clr-card-border);
+}
+.btn-retry:hover { background: rgba(255,255,255,0.18); }
+
+/* ---------- Loading State ---------- */
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 0 1rem;
+}
+
+.rocket-loader {
+  font-size: 3rem;
+  animation: rocketFloat 1.2s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 16px var(--clr-gold));
+}
+
+@keyframes rocketFloat {
+  from { transform: translateY(0) rotate(-15deg); }
+  to   { transform: translateY(-20px) rotate(10deg); }
+}
+
+.loading-text {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--clr-primary);
+  letter-spacing: 0.04em;
+}
+
+.dots::after {
+  content: '';
+  animation: dotCycle 1.5s steps(4, end) infinite;
+}
+
+@keyframes dotCycle {
+  0%  { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+
+/* ---------- Poem Section ---------- */
+.poem-section {
+  margin-top: 1.75rem;
+  animation: fadeUp 0.7s var(--transition-slow) both;
+}
+
+.poem-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(180, 140, 255, 0.3);
+  border-radius: 1.25rem;
+  padding: 1.75rem 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.poem-card::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 1.35rem;
+  background: linear-gradient(135deg, var(--clr-primary-glow), transparent 60%);
+  z-index: -1;
+  opacity: 0.3;
+  animation: borderPulse 3s ease-in-out infinite alternate;
+}
+
+@keyframes borderPulse {
+  from { opacity: 0.15; }
+  to   { opacity: 0.45; }
+}
+
+.poem-topic-tag {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--clr-primary-glow), var(--clr-primary));
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 0.3rem 0.9rem;
+  border-radius: 3rem;
+  margin-bottom: 1.1rem;
+}
+
+.poem-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.poem-line {
+  font-size: clamp(1rem, 2.5vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--clr-text);
+  opacity: 0;
+  transform: translateY(18px);
+  animation: lineReveal 0.5s var(--transition-slow) forwards;
+}
+
+.poem-line:nth-child(1) { animation-delay: 0.05s; }
+.poem-line:nth-child(2) { animation-delay: 0.20s; }
+.poem-line:nth-child(3) { animation-delay: 0.35s; }
+.poem-line:nth-child(4) { animation-delay: 0.50s; }
+
+@keyframes lineReveal {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.poem-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ---------- Error State ---------- */
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 0 0.5rem;
+  text-align: center;
+}
+
+.error-icon { font-size: 2.5rem; }
+
+.error-message {
+  color: #fca5a5;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+/* ---------- History Section ---------- */
+.history-section {
+  width: 100%;
+  animation: fadeUp 0.8s var(--transition-slow) 0.2s both;
+}
+
+.history-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--clr-accent);
+  margin-bottom: 1rem;
+  text-align: center;
+  filter: drop-shadow(0 0 10px rgba(249, 168, 212, 0.4));
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.history-card {
+  background: var(--clr-card-bg);
+  border: 1px solid var(--clr-card-border);
+  border-radius: 1rem;
+  padding: 1.1rem 1.3rem;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  transition: transform var(--transition-med), box-shadow var(--transition-med);
+}
+
+.history-card:hover {
+  transform: translateY(-4px) rotate(0.5deg);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.4), 0 0 20px rgba(180,140,255,0.25);
+}
+
+.history-card-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--clr-primary);
+  margin-bottom: 0.5rem;
+}
+
+.history-card-preview {
+  font-size: 0.85rem;
+  color: var(--clr-text-muted);
+  line-height: 1.6;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--clr-text-muted);
+  padding-top: 1rem;
+}
+
+.site-footer strong { color: var(--clr-primary); }
+
+/* ---------- Keyframe Utilities ---------- */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Spin Animation on btn-spin icon ---------- */
+.btn-spin.spinning .btn-icon {
+  animation: spinIcon 0.6s linear;
+}
+
+@keyframes spinIcon {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Copy success feedback ---------- */
+.btn-copy.copied {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 540px) {
+  .card { padding: 1.5rem 1.25rem; }
+  .input-row { flex-direction: column; }
+  .btn-primary { width: 100%; justify-content: center; }
+  .poem-actions { gap: 0.5rem; }
+  .btn { padding: 0.75rem 1.1rem; font-size: 0.88rem; }
+}
+
+/* ---------- Accessibility: reduce motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

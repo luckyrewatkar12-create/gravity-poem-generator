@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravity Poem Generator ✨</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Floating particle canvas -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Floating emoji layer -->
+  <div id="emoji-layer" aria-hidden="true"></div>
+
+  <!-- Main app container -->
+  <div class="app-wrapper">
+
+    <header class="site-header">
+      <div class="logo-orbit" aria-hidden="true">🌀</div>
+      <h1 class="site-title">Gravity Poem Generator</h1>
+      <p class="site-subtitle">Drop a word. Defy gravity. Get a poem.</p>
+    </header>
+
+    <main class="card" id="main-card">
+
+      <!-- Input section -->
+      <section class="input-section" aria-label="Poem topic input">
+        <label for="topic-input" class="input-label">
+          What's floating in your mind?
+        </label>
+        <div class="input-row">
+          <input
+            id="topic-input"
+            type="text"
+            class="topic-input"
+            placeholder='try "sunset", "dog", "happiness"…'
+            maxlength="60"
+            autocomplete="off"
+            aria-describedby="input-hint"
+          />
+          <button
+            id="generate-btn"
+            class="btn btn-primary"
+            aria-label="Generate poem"
+          >
+            <span class="btn-icon">✨</span>
+            <span class="btn-text">Launch</span>
+          </button>
+        </div>
+        <p id="input-hint" class="input-hint">Up to 60 characters. Be weird — it helps.</p>
+      </section>
+
+      <!-- Loading state -->
+      <div id="loading-state" class="loading-state" hidden aria-live="polite" aria-busy="true">
+        <div class="rocket-loader" aria-hidden="true">🚀</div>
+        <p class="loading-text">Escaping gravity<span class="dots"></span></p>
+      </div>
+
+      <!-- Poem display -->
+      <section
+        id="poem-section"
+        class="poem-section"
+        hidden
+        aria-live="polite"
+        aria-label="Generated poem"
+      >
+        <div class="poem-card" id="poem-card">
+          <div class="poem-topic-tag" id="poem-topic-tag"></div>
+          <div class="poem-lines" id="poem-lines"></div>
+        </div>
+
+        <div class="poem-actions">
+          <button id="spin-btn" class="btn btn-spin" aria-label="Generate a new poem">
+            <span class="btn-icon">🔄</span>
+            <span class="btn-text">Spin Again</span>
+          </button>
+          <button id="copy-btn" class="btn btn-copy" aria-label="Copy poem to clipboard">
+            <span class="btn-icon">📋</span>
+            <span class="btn-text">Copy</span>
+          </button>
+          <button id="share-btn" class="btn btn-share" aria-label="Share poem">
+            <span class="btn-icon">🌐</span>
+            <span class="btn-text">Share</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Error state -->
+      <div
+        id="error-state"
+        class="error-state"
+        hidden
+        role="alert"
+        aria-live="assertive"
+      >
+        <span class="error-icon" aria-hidden="true">💥</span>
+        <p class="error-message" id="error-message">Something went sideways.</p>
+        <button id="retry-btn" class="btn btn-retry">Try again</button>
+      </div>
+
+    </main>
+
+    <!-- Recent poems history -->
+    <section class="history-section" id="history-section" aria-label="Recent poems" hidden>
+      <h2 class="history-title">Recent Flights 🛸</h2>
+      <div class="history-grid" id="history-grid"></div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Powered by <strong>Amazon Bedrock Nova</strong> &amp; AWS Lambda &nbsp;|&nbsp; Built with ☁️ &amp; ✨</p>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

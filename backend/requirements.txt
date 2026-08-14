@@ -1,0 +1,4 @@
+# boto3 is pre-installed in the Lambda runtime (Python 3.12)
+# List here only what you need to bundle as additional dependencies.
+# For this function, no extra packages are required beyond the Lambda runtime.
+boto3>=1.34.0
